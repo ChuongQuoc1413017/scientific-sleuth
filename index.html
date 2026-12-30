@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap"></noscript>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=32e2b047ba">
 </head>
 <body>
 <a class="skip" href="#content" id="skip">Skip to content</a>
@@ -21,13 +21,19 @@
 <main id="content" tabindex="-1"><section class="band"><h1>Scientific sleuth</h1><p>Learn to read a published paper the way an investigator does.</p></section></main>
 <footer class="band foot">
   <p><b>Source and licence.</b> Adapted from <a href="https://doi.org/10.17605/OSF.IO/2KDEZ">COSIG, the Collection of Open Science Integrity Guides</a> (edition of 4 December 2026), with added lessons on claims, mathematics, code, quantum computing and judgement. COSIG is licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. This course is shared under the same licence, for non-commercial use.</p>
+  <p><a href="#glossary">Glossary</a> · <a href="#report">Example report</a> · <a href="#check">Skills check</a></p>
   <p>All micrographs, spreadsheets and papers used in the exercises are invented. Case summaries report public records as found in December 2026. This is education, not legal advice.</p>
   <button id="reset" class="quiet">Reset my progress</button> <span id="resetmsg" role="status"></span>
 </footer>
-<script defer src="js/art.js"></script>
-<script defer src="js/content.js"></script>
-<script defer src="js/labs.js"></script>
-<script defer src="js/review.js"></script>
-<script defer src="js/app.js"></script>
+<script>
+// If a file fails to load, say so instead of leaving a blank page.
+addEventListener('load', () => { if (window.sleuthReady) return; document.getElementById('content').innerHTML = '<section class="band"><h1>The course did not load</h1><p>A file is missing, probably because the connection dropped. Your saved progress is safe.</p><button class="go" id="reload">Load it again</button></section>'; document.getElementById('reload').onclick = () => location.reload(); });
+</script>
+<script defer src="js/art.js?v=32e2b047ba"></script>
+<script defer src="js/content.js?v=32e2b047ba"></script>
+<script defer src="js/labs.js?v=32e2b047ba"></script>
+<script defer src="js/review.js?v=32e2b047ba"></script>
+<script defer src="js/depth.js?v=32e2b047ba"></script>
+<script defer src="js/app.js?v=32e2b047ba"></script>
 </body>
 </html>

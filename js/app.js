@@ -1,15 +1,21 @@
 // Pages, progress and the final case.
+const FILMS_VERSION = 2; // raise this by one whenever the films change, so browsers fetch the new ones
 const KEY = 'sleuth-course-v1', main = document.getElementById('content');
 const RECORD = 'sleuth-record-v1', TOTAL = 9;
-let state = { quiz: {}, lab: {}, final: null };
-try { // keep only what is valid, so damaged storage can never break a page
+const blank = () => ({ quiz: {}, lab: {}, final: null, check: { runs: [] } });
+let state = blank();
+const load = () => { state = blank(); try { // keep only what is valid, so damaged storage can never break a page
   const s = JSON.parse(localStorage.getItem(KEY)) || {}, n = Number(s.final);
   for (const m of MODS) { const q = s.quiz?.[m.id]; if (q && typeof q === 'object') m.quiz.forEach((x, i) => { if (Number.isInteger(q[i]) && x[1][q[i]]) (state.quiz[m.id] ||= {})[i] = q[i]; }); }
   for (const l in LABS) if (s.lab?.[l]) state.lab[l] = 1;
+  if (Array.isArray(s.check?.runs)) state.check.runs = s.check.runs.filter(x => x && 'AB'.includes(x.form) && x.form && Array.isArray(x.ans) && x.ans.length === CHECK.length && x.ans.every(v => v === 0 || v === 1)).slice(0, 2);
   if (n > 0) state.final = Math.min(TOTAL, Math.floor(n));
-} catch (e) {}
+} catch (e) {} };
+load();
+addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); gel(); } }); // another tab saved progress: use it, so neither tab overwrites the other
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} gel(); };
-const isDone = m => Object.keys(state.quiz[m.id] || {}).length === m.quiz.length && m.labs.some(l => state.lab[l]);
+const quizRight = m => m.quiz.filter((q, i) => state.quiz[m.id]?.[i] === q[2]).length, quizFull = m => Object.keys(state.quiz[m.id] || {}).length === m.quiz.length;
+const isDone = m => quizFull(m) && quizRight(m) >= 2 && m.labs.some(l => state.lab[l]); // a finished lesson needs a lab and two correct answers
 const doneCount = () => MODS.filter(isDone).length;
 function gel() {
   const cur = location.hash.slice(1) || 'home';
@@ -21,21 +27,29 @@ const PAGES = {
   home() {
     const n = doneCount(), nx = MODS.find(m => !isDone(m));
     main.innerHTML = `<section class="hero"><canvas id="hero" role="img" aria-label="Stained tissue under a moving magnifier. Two areas of the picture are the same."></canvas><div class="slip"><h1>Scientific sleuth</h1><p class="lead">Learn to check published research, from cell images to AI scores and quantum data.</p><p id="hunt" role="status">Two rings of cells in this picture are copies. Can you find them?</p><div class="row"><a class="btn go" href="#${nx ? nx.id : 'final'}">${n ? 'Continue the course' : 'Start the course'}</a><button id="hshow">Show me the copies</button></div></div></section>
-    <section class="band grove"><div class="two"><h2>Climb the lesson tree</h2><p>Start at the roots and climb to the final case, or go straight to any branch. Each lesson has a short silent film, hands-on labs, a real case and three questions. Its leaf turns yellow when you have tried a lab and answered the questions.</p></div>${lessonTree()}</section>
+    <section class="band grove"><div class="two"><h2>Climb the lesson tree</h2><p>Start at the roots and climb to the final case, or go straight to any branch. Each lesson has a short silent film, hands-on labs, a real case and three questions. It also has a worked investigation and detailed notes. Its leaf turns yellow when you have tried a lab and answered at least two questions correctly.</p></div><div class="row"><a class="btn" href="#check">${['Check your starting skills', 'Check your skills again', 'See your before and after'][state.check.runs.length]}</a><span class="ui">${['Eight short passages, about 4 minutes. Take it before the first lesson.', 'Take the second set when you finish the lessons.', 'Both checks are done.'][state.check.runs.length]}</span></div>${lessonTree()}</section>
     <section class="band pink"><div class="three"><div><p class="big">3.8%</p><p>of 20,621 biomedical papers had problematic images in a 2016 survey.</p></div><div><p class="big">10,000+</p><p>papers were retracted worldwide in 2023, more than in any year before it.</p></div><div><p class="big">1.5 years</p><p>is the estimated time for suspected paper-mill output to double.</p></div></div><p class="ui" style="font-size:15px;margin:10px 0 0">Sources: ${a('https://pmc.ncbi.nlm.nih.gov/articles/PMC4941872', 'mBio 2016')}, ${a('https://www.nature.com/articles/d41586-023-03974-8', 'Nature 2023')}, ${a('https://doi.org/10.1073/pnas.2420092122', 'PNAS 2025')}</p></section>
     <section class="band"><div class="two"><div><h2>Before you investigate anyone</h2><p>Most errors are honest. A sleuth’s job is to make a problem visible and checkable, not to decide who is guilty. In this course you will practise that difference as often as the technical checks.</p></div><div><h2>Working in AI or quantum?</h2><p>Start with <a href="#m8">Sleuthing AI papers</a> and <a href="#m9">Sleuthing quantum papers</a>. They cover data leakage, invented references, cropped plots, impossible qubit states and unfair classical baselines.</p></div></div></section>`;
     hero();
   },
   mod(m) {
-    const i = MODS.indexOf(m), nx = MODS[i + 1];
+    const i = MODS.indexOf(m), nx = MODS[i + 1], D = DEPTH[m.id], part = FILM2[m.id];
     main.innerHTML = `<section class="band pink"><h1>${m.title}</h1><p class="lead" style="margin:0">${m.lead}</p></section>
-    <section class="band film"><div class="two"><video id="film" controls muted playsinline preload="none" poster="media/${m.id}.jpg" src="media/${m.id}.mp4" aria-label="Silent film: ${m.film[0]}"></video><div><h2>${m.film[0]}</h2><p>A silent film with captions in the picture.</p><details><summary>Read it instead</summary><p>${m.film[1]}</p></details></div></div></section>
+    <section class="band film"><div class="two"><video id="film" controls muted playsinline preload="none" poster="media/${m.id}.jpg" src="media/${m.id}.mp4?v=${FILMS_VERSION}" aria-label="Silent film: ${m.film[0]}"></video><div><h2>${m.film[0]}</h2><p>A silent film of about one minute, with captions in the picture. The second part works through a full example.</p><div class="row"><button id="jump" class="film-btn">Go to the worked example</button></div><details><summary>Read it instead</summary><p>${m.film[1]}</p><p>Second part: ${D.work[0]} ${D.work[1]} ${D.work[2].filter(x => !x[1].startsWith('<')).map(x => x[1]).join(' ')}</p></details></div></div></section>
     <section class="band"><h2>What to look for</h2><dl class="pts ${m.pts.length > 4 ? 'three' : 'two'}">${m.pts.map(p => `<div><dt>${p[0]}</dt><dd>${p[1]}</dd></div>`).join('')}</dl><p class="ui" style="font-size:15px;color:var(--soft);margin:22px 0 0">${m.from || `In the COSIG guide: pages ${m.cosig}.`}</p>
     <div class="fair two"><div><h3>Rule this out first</h3><p>${FAIR[m.id][0]}</p></div><div><h3>A question you could send</h3><p>“${FAIR[m.id][1]}”</p></div></div></section>
+    <section class="band worked"><h2>Worked investigation: ${D.work[0]}</h2><p class="lead quote">${D.work[1]}</p><ol class="steps">${D.work[2].map(x => `<li><h3>${x[0]}</h3>${x[1].startsWith('<') ? x[1] : `<p>${x[1]}</p>`}</li>`).join('')}</ol><p class="judged"><b>Our rating.</b> ${D.work[3]}</p>${m.more ? `<div class="row"><a class="btn go" href="${m.more}">See a complete example report</a></div>` : ''}</section>
     <section class="band pink" id="labs"></section>
+    <section class="band"><h2>Go deeper</h2><div class="deep">${D.deep.map((x, k) => `<details ${k ? '' : 'open'}><summary>${x[0]}</summary><div>${x[1]}</div></details>`).join('')}</div><h2 style="margin-top:44px">Key terms</h2><dl class="terms">${D.terms.map(t => `<div><dt>${t[0]}</dt><dd>${t[1]}</dd></div>`).join('')}</dl></section>
     <section class="band deep"><div class="two">${caseHTML(m.case)}</div></section>
     <section class="band"><h2>Check your understanding</h2><div id="quiz"></div></section>
     <section class="band pink next">${i ? `<a class="btn" href="#${MODS[i - 1].id}">Back: ${MODS[i - 1].short}</a>` : '<a class="btn" href="#home">Back to the start</a>'}<a class="btn go" href="#${nx ? nx.id : 'final'}">Next: ${nx ? nx.title : 'the final case'}</a></section>`;
+    main.querySelector('#jump').onclick = () => {
+      const v = main.querySelector('#film'), play = () => { v.currentTime = part; v.play().catch(() => {}); }, can = () => v.seekable.length && v.seekable.end(v.seekable.length - 1) >= part;
+      const go = async () => { if (can()) return play(); try { // this server cannot jump inside a file, so fetch all of it first
+        const b = URL.createObjectURL(await (await fetch(v.currentSrc)).blob()); if (!v.isConnected) return URL.revokeObjectURL(b); v.addEventListener('loadedmetadata', play, { once: true }); v.src = b; v.load(); } catch (e) { v.play().catch(() => {}); } };
+      if (v.readyState) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); v.load(); }
+    };
     const L = main.querySelector('#labs');
     m.labs.forEach(id => { const d = h(`<div class="lab"><h2>${LABS[id].title}</h2><p>${LABS[id].intro}</p><div class="body"></div></div>`).firstChild; L.append(d); LABS[id].mount(d.querySelector('.body'), () => { if (!state.lab[id]) { state.lab[id] = 1; save(); } }); });
     quiz(m, main.querySelector('#quiz'));
@@ -53,14 +67,48 @@ const PAGES = {
     <p class="say" role="status"></p><button class="reveal quiet" style="color:#241338;border-color:#241338">Finish and show all</button></div><div id="verdict" role="status"></div></section>`;
     const ff = main.querySelector('#ff'), s1 = Art.tissue(300, 240, 512, 1.15);
     [0, 1, 2, 3].forEach(k => { let c = k === 1 ? s1 : Art.tissue(300, 240, 700 + k * 31, 1.15); if (k === 3) { c = Art.canvas(300, 240); const g = c.getContext('2d'); g.translate(300, 240); g.rotate(Math.PI); g.drawImage(s1, 0, 0); } const dup = k === 3, b = h(`<button class="fg" ${dup ? 'data-bad="1" data-pair="1"' : k === 1 ? 'data-twin="1"' : ''} aria-label="Patient ${k + 1}" data-why="${dup ? 'Patients 2 and 4 are the same image, rotated by 180 degrees. This is a type II duplication.' : 'This panel appears only once.'}"></button>`).firstChild; b.append(c); ff.append(b); });
-    spotting(main.querySelector('#fin'), (f, t, x) => { state.final = Math.max(state.final || 0, f); save(); const v = main.querySelector('#verdict'); v.innerHTML = `<div class="lab" style="background:var(--pink);margin-top:28px"><p class="big">${f} of ${t}</p><h2>${f >= 8 ? 'You are ready for a real paper' : f >= 5 ? 'A strong start' : 'Worth another look'}</h2><p>${x ? `You also questioned ${x} harmless detail${x > 1 ? 's' : ''}. Fewer false alarms make people trust your reports.` : f ? 'You raised no false alarms. That is what makes editors listen.' : 'Read why each marked passage is a problem, then try again.'}</p><p>For your first real case, choose a flagged paper in the ${a('https://dbrech.irit.fr/pls/apex/f?p=9999:1', 'Problematic Paper Screener')}, check it by eye, and describe only what you can show.</p><div class="row"><a class="btn go" href="#toolkit">Open the toolkit</a><button id="again">Try again</button></div></div>`; v.querySelector('#again').onclick = () => { PAGES.final(); scrollTo(0, 0); }; });
+    spotting(main.querySelector('#fin'), (f, t, x) => { state.final = Math.max(state.final || 0, f); save(); const v = main.querySelector('#verdict'); v.innerHTML = `<div class="lab" style="background:var(--pink);margin-top:28px"><p class="big">${f} of ${t}</p><h2>${f >= 8 ? 'You are ready for a real paper' : f >= 5 ? 'A strong start' : 'Worth another look'}</h2><p>${x ? `You also questioned ${x} harmless detail${x > 1 ? 's' : ''}. Fewer false alarms make people trust your reports.` : f ? 'You raised no false alarms. That is what makes editors listen.' : 'Read why each marked passage is a problem, then try again.'}</p><p>For your first real case, choose a flagged paper in the ${a('https://dbrech.irit.fr/pls/apex/f?p=9999:1', 'Problematic Paper Screener')}, check it by eye, and describe only what you can show.</p><div class="row"><a class="btn go" href="#toolkit">Open the toolkit</a><a class="btn" href="#check">${state.check.runs.length === 1 ? 'Take the second skills check' : 'Skills check'}</a><button id="again">Try again</button></div></div>`; v.querySelector('#again').onclick = () => { PAGES.final(); scrollTo(0, 0); }; });
+  },
+  check() {
+    const runs = state.check.runs, bars = (r, t) => { const c = checkScore(r); return `<div><h3>${t}</h3><p style="margin:0">Real problems found: <b>${c.hits} of 4</b></p><div class="meter"><i style="width:${c.hits * 25}%"></i></div><p style="margin:0">False alarms: <b>${c.alarms} of 4</b></p><div class="meter b"><i style="width:${c.alarms * 25}%"></i></div></div>`; };
+    const head = (t, l) => `<section class="band pink"><h1>${t}</h1><p class="lead" style="margin:0">${l}</p></section>`;
+    const test = () => {
+      const form = runs.length ? (runs[0].form === 'A' ? 'B' : 'A') : Math.random() < .5 ? 'A' : 'B', ans = [], ord = CHECK.map((_, i) => i), r = Art.rng(form === 'A' ? 3 : 8); for (let i = 7; i > 0; i--) { const j = r() * (i + 1) | 0; [ord[i], ord[j]] = [ord[j], ord[i]]; } let n = 0;
+      main.innerHTML = head(runs.length ? 'Check your skills again' : 'Check your starting skills', 'Eight short passages from invented papers. Some have a problem and some are sound. Guessing is fine.') + '<section class="band"><p id="ckn" class="ui" role="status"></p><div class="paper"><p id="ckt" class="lead" style="margin:0"></p></div><div class="row"><button id="cky">I would question this</button><button id="ckf">This looks fine</button></div></section>';
+      const show = () => { main.querySelector('#ckn').textContent = `Passage ${n + 1} of 8`; main.querySelector('#ckt').textContent = checkItem(ord[n], form).text; };
+      const pick = v => { ans[ord[n]] = v; if (++n < 8) return show(); runs.push({ form, ans }); save(); PAGES.check(); scrollTo(0, 0); main.focus({ preventScroll: true }); };
+      main.querySelector('#cky').onclick = e => e.detail > 1 || pick(1); main.querySelector('#ckf').onclick = e => e.detail > 1 || pick(0); // the second half of a double-click is ignored
+      show();
+    };
+    if (!runs.length) return test();
+    if (runs.length === 1) { main.innerHTML = head('Your starting point is saved', 'Take the lessons, then come back for a second set of passages. The answers appear after that, so they cannot affect your result.') + `<section class="band"><div class="two">${bars(runs[0], 'Before')}<div><h3>How to read this</h3><p>A good sleuth finds problems and leaves sound work alone. Questioning everything would find all four problems, but it would also raise four false alarms.</p><div class="row"><a class="btn go" href="#home">Go to the lessons</a><button id="ckgo">Take the second check</button></div></div></div></section>`; main.querySelector('#ckgo').onclick = test; return; }
+    const it = runs.flatMap(r => CHECK.map((_, i) => ({ ...checkItem(i, r.form), a: r.ans[i] })));
+    main.innerHTML = head('Before and after', 'Your two results, side by side.') + `<section class="band"><div class="two">${bars(runs[0], 'Before')}${bars(runs[1], 'After')}</div><p>With only eight passages each time, a change of one or two can be luck. Look at which topics you missed.</p><div class="row"><button id="ckc">Copy my result</button><span id="ckm" role="status"></span></div><p class="ui" style="font-size:15px;color:var(--soft)">The copied line has your answers and no name. Nothing is sent anywhere.</p></section>
+    <section class="band pink"><h2>All sixteen passages</h2>${it.map(x => `<div class="lab ck"><p>${x.text}</p><p class="say ${!!x.a === x.bad ? 'ok' : 'no'}">${!!x.a === x.bad ? 'You were right' : x.bad ? 'You missed this problem' : 'This was a false alarm'}. ${x.why} <a href="#${x.lesson}">${x.topic} lesson</a></p></div>`).join('')}</section>`;
+    main.querySelector('#ckc').onclick = async () => { const o = main.querySelector('#ckm'), t = checkCode(state.check); try { await navigator.clipboard.writeText(t); o.textContent = 'Copied.'; } catch (e) { o.textContent = t; } };
   },
   cases() {
     main.innerHTML = `<section class="band pink"><h1>Real cases</h1><p class="lead" style="margin:0">Fourteen stories from public records. A retraction means that a paper is no longer reliable. It does not by itself mean that anyone did wrong.</p></section>` + MODS.map((m, i) => `<section class="band deep ${i % 2 ? 'alt' : ''}"><div class="two">${caseHTML(m.case)}</div><div class="row"><a class="btn" style="color:#fbe4ec;border-color:#fbe4ec" href="#${m.id}">Learn this method</a></div></section>`).join('');
   },
+  report() {
+    const R = REPORT;
+    main.innerHTML = `<section class="band pink"><h1>A complete sleuth report</h1><p class="lead" style="margin:0">This is what careful work looks like when it is finished. The paper is invented, and the report follows the order you can use for a real one.</p></section>
+    <section class="band"><div class="two"><div><h2>The paper</h2><h3>${R.paper[0]}</h3><p>${R.paper[1]}</p><p class="quote">“${R.abstract}”</p></div><div><h2>What it contains</h2><ul>${R.facts.map(x => `<li>${x}</li>`).join('')}</ul></div></div></section>
+    <section class="band pink"><h2>Claims and evidence</h2><div class="lab">${grid(['Claim', 'Where', 'Evidence found', 'Status'], R.claims)}</div></section>
+    <section class="band"><h2>What the paper does well</h2><ul>${R.good.map(x => `<li>${x}</li>`).join('')}</ul></section>
+    <section class="band pink"><h2>Concerns, most serious first</h2><p>Ordered by how far each one affects the main claims and how sure we are.</p>${R.items.map(x => `<article class="lab item"><div><h3>${x[0]}. ${x[1]}</h3><p class="ui">${x[2]}</p></div><p class="rate"><span>Severity: <b>${x[5]}</b></span><span>Confidence: <b>${x[6]}</b></span></p><dl><div><dt>Observation</dt><dd>${x[3]}</dd></div><div><dt>Fair explanation</dt><dd>${x[4]}</dd></div><div><dt>What would settle it</dt><dd>${x[7]}</dd></div></dl></article>`).join('')}</section>
+    <section class="band"><h2>Do the parts agree?</h2><div class="lab" style="padding-inline:0;background:none">${grid(['Compared', 'Result'], R.layers)}</div></section>
+    <section class="band deep"><h2>Judgement</h2><p class="lead">${R.end}</p><p><b>Not checked:</b> the raw data, the running of the code and the earlier literature.</p></section>
+    <section class="band pink next"><a class="btn" href="#m14">Back to Judgement</a><a class="btn go" href="#m11">Next: say it so it can be checked</a></section>`;
+  },
+  glossary() {
+    const all = MODS.flatMap(m => DEPTH[m.id].terms.map(t => [...t, m])).sort((x, y) => x[0].localeCompare(y[0], 'en'));
+    main.innerHTML = `<section class="band pink"><h1>Glossary</h1><p class="lead" style="margin:0">${all.length} terms from the lessons, in plain words.</p></section><section class="band"><label style="max-width:420px">Search<input id="gq" type="search" placeholder="For example: leakage"></label><dl class="terms" id="gl" style="margin-top:26px"></dl></section>`;
+    const q = main.querySelector('#gq'), go = () => { const s = q.value.trim().toLowerCase(); main.querySelector('#gl').innerHTML = all.filter(t => (t[0] + t[1]).toLowerCase().includes(s)).map(t => `<div><dt>${t[0]}</dt><dd>${t[1]} <a href="#${t[2].id}">${t[2].short}</a></dd></div>`).join('') || '<p>No term matches. Try a shorter word.</p>'; }; q.oninput = go; go();
+  },
   toolkit() {
     const K = ['All', ...new Set(TOOLS.map(t => t[2]))];
-    main.innerHTML = `<section class="band pink"><h1>Toolkit</h1><p class="lead" style="margin:0">Tools and reading for real investigations. All are free unless marked as paid.</p></section><section class="band"><label style="max-width:420px">Search the tools<input id="tq" type="search" placeholder="For example: images"></label><div class="row" id="tk">${K.map((k, i) => `<button class="quiet" aria-pressed="${!i}">${k}</button>`).join('')}</div><div id="tl2" aria-live="polite"></div></section>
+    main.innerHTML = `<section class="band pink"><h1>Toolkit</h1><p class="lead" style="margin:0">Tools and reading for real investigations. All are free unless marked as paid.</p><div class="row"><a class="btn" href="#report">Example report</a><a class="btn" href="#glossary">Glossary</a></div></section><section class="band"><label style="max-width:420px">Search the tools<input id="tq" type="search" placeholder="For example: images"></label><div class="row" id="tk">${K.map((k, i) => `<button class="quiet" aria-pressed="${!i}">${k}</button>`).join('')}</div><div id="tl2" aria-live="polite"></div></section>
     <section class="band pink"><h2>First check of any paper</h2><ol style="columns:2 320px;gap:48px;padding-left:22px;max-width:1000px;margin:0">${['Search the title on PubPeer and Retraction Watch.', 'Write down the main claim, and find the figure or table that supports it.', 'Compare every number in the abstract with the results.', 'Read each figure caption and look for repeated panels.', 'Test three means with GRIM.', 'Recalculate one percentage and one F1 score.', 'Compare the sample size in the methods, tables and figures.', 'Check the ethics approval date against the start date.', 'Open five references and see whether they exist and fit.', 'Search one odd phrase in Google Scholar.', 'For AI: find where the data were split, and by what unit.', 'For quantum: find how many devices and what range were left out.', 'Before you report, write down one innocent explanation.'].map(x => `<li style="margin-bottom:10px;break-inside:avoid">${x}</li>`).join('')}</ol></section>
     <section class="band"><h2>Keep reading</h2>${READING.map(r => `<div class="tool" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">${a(r[1], r[0])}<p>${r[2]}</p></div>`).join('')}</section>`;
     let k = 'All'; const q = main.querySelector('#tq'), go = () => { const s = q.value.toLowerCase(), r = TOOLS.filter(t => (k === 'All' || t[2] === k) && t.join(' ').toLowerCase().includes(s)); main.querySelector('#tl2').innerHTML = r.map(t => `<div class="tool">${a(t[1], t[0])}<p>${t[3]}</p><span>${t[2]}</span></div>`).join('') || '<p>No tool matches. Try a shorter word.</p>'; };
@@ -68,10 +116,14 @@ const PAGES = {
   }
 };
 function quiz(m, el) {
-  el.innerHTML = m.quiz.map((q, i) => `<div class="q" data-q="${i}"><h3>${q[0]}</h3><div class="opts">${q[1].map((o, k) => `<button data-k="${k}">${o}</button>`).join('')}</div><p class="say" role="status"></p></div>`).join('');
-  const mark = (i, k) => { const q = m.quiz[i], d = el.children[i], ok = k === q[2]; d.querySelectorAll('button').forEach((b, j) => { b.disabled = true; if (j === q[2]) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); }); say(d.querySelector('.say'), (ok ? 'Correct. ' : 'Not quite. ') + q[3], ok); };
-  Object.entries(state.quiz[m.id] || {}).forEach(([i, k]) => mark(+i, k));
-  el.onclick = e => { const b = e.target.closest('.opts button'); if (!b || b.disabled) return; const i = +b.closest('.q').dataset.q; (state.quiz[m.id] ||= {})[i] = +b.dataset.k; mark(i, +b.dataset.k); save(); };
+  el.innerHTML = m.quiz.map((q, i) => `<div class="q" data-q="${i}"><h3>${q[0]}</h3><div class="opts">${quizOrder(m, i).map(k => `<button data-k="${k}">${q[1][k]}</button>`).join('')}</div><p class="say" role="status"></p></div>`).join('') + '<div class="q" id="qend" hidden><p class="say" role="status"></p><button id="qagain" class="go">Try the questions again</button></div>';
+  const mark = (i, k) => { const q = m.quiz[i], d = el.children[i], ok = k === q[2]; d.querySelectorAll('button').forEach(b => { const j = +b.dataset.k; b.disabled = true; if (j === q[2]) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); }); say(d.querySelector('.say'), (ok ? 'Correct. ' : 'Not quite. ') + q[3], ok); };
+  const end = () => { const e = el.querySelector('#qend'), n = quizRight(m); e.hidden = !quizFull(m); if (e.hidden) return; const lab = m.labs.some(l => state.lab[l]); say(e.querySelector('.say'), `${n} of 3 correct. ` + (n < 2 ? 'You need two to finish this lesson.' : lab ? 'This lesson is complete.' : 'Try a lab above to finish this lesson.'), n >= 2); e.querySelector('button').hidden = n === 3; };
+  Object.entries(state.quiz[m.id] || {}).forEach(([i, k]) => mark(+i, k)); end();
+  el.onclick = e => {
+    if (e.target.id === 'qagain') { delete state.quiz[m.id]; save(); quiz(m, el); el.querySelector('button').focus(); return; }
+    const b = e.target.closest('.opts button'); if (!b || b.disabled) return; const i = +b.closest('.q').dataset.q; (state.quiz[m.id] ||= {})[i] = +b.dataset.k; mark(i, +b.dataset.k); save(); end();
+  };
 }
 // Hero: tissue with one cloned gland, a drifting loupe, and a hunt for the two copies.
 // The tissue is drawn once. The loupe is its own small canvas, moved by CSS, so no second full-size copy is kept.
@@ -109,9 +161,9 @@ function hero() {
 let first = true;
 function route() {
   const k = location.hash.slice(1) || 'home', m = MODS.find(x => x.id === k); if (k === 'content') return;
-  const film = document.getElementById('film'); if (film) { film.pause(); film.removeAttribute('src'); film.load(); } // free the decoder
-  m ? PAGES.mod(m) : (['cases', 'toolkit', 'final'].includes(k) ? PAGES[k]() : PAGES.home()); gel(); scrollTo(0, 0); if (!first) main.focus({ preventScroll: true }); first = false;
+  const film = document.getElementById('film'); if (film) { film.pause(); if (film.src.startsWith('blob:')) URL.revokeObjectURL(film.src); film.removeAttribute('src'); film.load(); } // free the decoder
+  m ? PAGES.mod(m) : (['cases', 'toolkit', 'final', 'check', 'report', 'glossary'].includes(k) ? PAGES[k]() : PAGES.home()); gel(); scrollTo(0, 0); if (!first) main.focus({ preventScroll: true }); first = false;
 }
 document.getElementById('skip').onclick = e => { e.preventDefault(); main.focus(); };
-document.getElementById('reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = { quiz: {}, lab: {}, final: null }; try { localStorage.removeItem(RECORD); } catch (x) {} save(); delete b.dataset.sure; b.textContent = 'Reset my progress'; document.getElementById('resetmsg').textContent = 'Progress cleared.'; route(); } else { b.dataset.sure = 1; b.textContent = 'Select again to clear everything'; } };
-addEventListener('hashchange', route); route();
+document.getElementById('reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = blank(); try { localStorage.removeItem(RECORD); } catch (x) {} save(); delete b.dataset.sure; b.textContent = 'Reset my progress'; document.getElementById('resetmsg').textContent = 'Progress cleared.'; route(); } else { b.dataset.sure = 1; b.textContent = 'Select again to clear everything'; } };
+addEventListener('hashchange', route); route(); window.sleuthReady = true;
