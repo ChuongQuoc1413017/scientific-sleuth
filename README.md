@@ -6,6 +6,8 @@ An illustrated, interactive course on checking research in **quantum computing a
 
 [![A frame from the quantum lesson film](media/m9.jpg)](https://chuongquoc1413017.github.io/scientific-sleuth/)
 
+The site looks like a film-style cyber console: dark panels, a scanning reticle and titles that decode. All motion switches off if your device asks for less motion.
+
 ## What is inside
 
 - 14 lessons on an illustrated tree, and one final case with nine problems to find
