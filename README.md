@@ -1,6 +1,6 @@
 # Scientific Sleuth
 
-An illustrated, interactive course on checking published research, from duplicated cell images to AI scores and quantum data.
+An illustrated, interactive course on checking research in **quantum computing and AI**, from impossible qubit values and copied measurement maps to leaked test data and perfect benchmark scores.
 
 **[Open the course](https://chuongquoc1413017.github.io/scientific-sleuth/)**
 
@@ -11,16 +11,18 @@ An illustrated, interactive course on checking published research, from duplicat
 - 14 lessons on an illustrated tree, and one final case with nine problems to find
 - 14 silent films of about one minute with captions, each with a text version. The second half works through a full example
 - 24 hands-on labs that run in the browser
-- A worked investigation in every lesson, with the calculations shown, and detailed notes to go deeper
+- A worked investigation in every lesson, with a figure that draws the calculation step by step, and detailed notes to go deeper
+- A page of ten key words for newcomers, a clear goal for each lesson and one line to remember
 - A complete example report on an invented paper, and a glossary
-- Real cases with sources, and a quiz in every lesson
-- A toolkit of 21 tools for real investigations
+- 14 real cases with sources, among them retracted Majorana papers, an AI journal that lost 1,561 papers, a flaw in a celebrated quantum algorithm and a perfect exam score that could not be true
+- A quiz in every lesson
+- A toolkit of 23 tools for real investigations
 - A skills check before and after the course, which counts both the problems found and the false alarms
 
 | Branch | Lessons |
 |---|---|
 | Roots | Mindset, Claims |
-| What you can see | Images, Words |
+| What you can see | Figures, Words |
 | Numbers | Averages, Statistics, Data files |
 | Machines and models | Instruments, Maths and code, AI, Quantum |
 | The wider picture | Paper mills |
@@ -40,22 +42,23 @@ Progress is saved only in your own browser. The course has no accounts and no tr
 | `js/content.js` | Text, cases and quizzes for 11 lessons, plus the toolkit |
 | `js/review.js` | Three lessons on reviewing a whole paper, fairness notes, their labs, the lesson tree and the skills check |
 | `js/depth.js` | Worked investigations, detailed notes, key terms and the example report |
-| `js/labs.js` | The other labs |
-| `js/art.js` | Code that draws the specimen pictures |
+| `js/labs.js` | The other labs, and the questions that complete them |
+| `js/figures.js` | The step-by-step figures in the worked investigations |
+| `js/art.js` | Code that calculates the measurement maps: Wigner functions, quantum dot charge maps, attention maps and microwave scans |
 | `js/app.js` | Pages, progress and the final case |
 | `media/` | Films and their cover images |
 | `evidence/` | The simulation behind the 82% example in the AI lesson |
 
 ## Source and licence
 
-Adapted from [COSIG, the Collection of Open Science Integrity Guides](https://doi.org/10.17605/OSF.IO/2KDEZ) (edition of 4 December 2026), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Lessons on claims, mathematics, code, quantum computing and judgement were added. This is an independent adaptation, not an official COSIG project.
+Adapted from [COSIG, the Collection of Open Science Integrity Guides](https://doi.org/10.17605/OSF.IO/2KDEZ) (edition of 4 December 2026), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The examples were rewritten for quantum computing and AI, and lessons on claims, mathematics, code, quantum computing and judgement were added. The COSIG guides also cover biology, chemistry and medicine, which this course mostly leaves out. This is an independent adaptation, not an official COSIG project.
 
 This course is shared under the same licence: you may share and adapt it for non-commercial use, with credit and under the same terms.
 
 ## Please note
 
-- The course has not yet been tested with learners, so its effect on skills is unknown.
-- The specimen pictures, spreadsheets and papers in the exercises are invented.
+- The course has not yet been tested with learners, so its effect on skills is unknown. It has been checked with software tests and by AI reviewers, but not by a human specialist in quantum computing.
+- The measurement maps, spreadsheets and papers in the exercises are invented.
 - Case summaries report public records as found in December 2026. A retraction does not by itself mean that anyone did wrong.
 - This is education, not legal advice.
 

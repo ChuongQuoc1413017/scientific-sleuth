@@ -1,8 +1,8 @@
 """Evidence for the AI lesson: choosing features before the split gives high accuracy on pure noise.
 
-400 datasets of random numbers, each with 45 people and 246 markers and no real difference between the groups.
-"Leaky":  the 14 markers with the largest group difference are chosen from all 45 people, then 5-fold cross-validation is run.
-"Honest": the 14 markers are chosen again inside each fold, from the training people only.
+400 datasets of random numbers, each with 45 qubits and 246 calibration readings and no real difference between the groups.
+"Leaky":  the 14 readings with the largest group difference are chosen from all 45 qubits, then 5-fold cross-validation is run.
+"Honest": the 14 readings are chosen again inside each fold, from the training qubits only.
 Model: logistic regression with a small ridge penalty. Needs numpy. Run: python leakage_simulation.py
 Result with these seeds (0 to 399): leaky 0.820, honest 0.483.
 """
