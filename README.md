@@ -10,7 +10,7 @@ The site looks like a film-style cyber console: dark panels, a scanning reticle 
 
 ## What is inside
 
-- 14 lessons on an illustrated tree, and one final case with nine problems to find
+- 14 lessons in an interactive network, and one final case with nine problems to find
 - 14 silent films of about one minute with captions, each with a text version. The second half works through a full example
 - 24 hands-on labs that run in the browser
 - A worked investigation in every lesson, with a figure that draws each step in time with the list, and controls to play, pause or step through it, and detailed notes to go deeper
@@ -21,7 +21,7 @@ The site looks like a film-style cyber console: dark panels, a scanning reticle 
 - A toolkit of 23 tools for real investigations
 - A skills check before and after the course, which counts both the problems found and the false alarms
 
-| Branch | Lessons |
+| Layer | Lessons |
 |---|---|
 | Roots | Mindset, Claims |
 | What you can see | Figures, Words |
@@ -42,7 +42,7 @@ Progress is saved only in your own browser. The course has no accounts and no tr
 |---|---|
 | `index.html`, `style.css` | Page shell and design |
 | `js/content.js` | Text, cases and quizzes for 11 lessons, plus the toolkit |
-| `js/review.js` | Three lessons on reviewing a whole paper, fairness notes, their labs, the lesson tree and the skills check |
+| `js/review.js` | Three lessons on reviewing a whole paper, fairness notes, their labs, the lesson network and the skills check |
 | `js/depth.js` | Worked investigations, detailed notes, key terms and the example report |
 | `js/labs.js` | The other labs, and the questions that complete them |
 | `js/figures.js` | The step-by-step figures in the worked investigations |

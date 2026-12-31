@@ -1,4 +1,4 @@
-// Lessons on reviewing a whole paper, fairness notes for every lesson, and the order of the tree.
+// Lessons on reviewing a whole paper, fairness notes for every lesson, and the lesson network.
 MODS.push(
 { id: 'm12', short: 'Claims', title: 'Test every claim', blurb: 'Split a paper into claims and ask what evidence each one has.', time: 14,
   lead: 'A paper can contain no false number and still mislead, because its claims are bigger than its evidence. Before you look for errors, write down what the paper says it has shown. Then look for the part that shows it.',
@@ -53,7 +53,7 @@ MODS.push(
     ['You checked the images and found nothing. The honest report says…', ['The figures show no duplications, so the paper has passed an independent integrity check.', 'I found no duplications in the figures. I did not check the statistics or raw data.', 'I found nothing wrong, and the authors appear careful and honest throughout.'], 1, 'It states what was checked, what was found and what was left out.']] }
 );
 
-// Order of the lessons, grouped by branch
+// Order of the lessons, grouped by layer of the network
 const LIMBS = [
   ['Roots', ['m1', 'm12']], ['What you can see', ['m2', 'm3']], ['Numbers', ['m4', 'm5', 'm6']],
   ['Machines and models', ['m7', 'm13', 'm8', 'm9']], ['The wider picture', ['m10']], ['Your verdict', ['m14', 'm11']]
@@ -131,30 +131,73 @@ LABS.record = { title: 'Your anomaly record', intro: 'Use this for a real paper.
     el.querySelector('#rc').onclick = async () => { try { await navigator.clipboard.writeText(txt().join('\n')); el.querySelector('.say').textContent = 'Copied.'; } catch (e) { el.querySelector('.say').textContent = 'Copying is blocked here. Select the text above instead.'; } }; go();
   } };
 
-// ---------- The lesson tree ----------
-const TREE = { m1: [395, 800], m12: [805, 800], m2: [112, 676], m3: [318, 600], m4: [878, 640], m5: [1088, 700], m6: [1070, 552], m7: [112, 512], m13: [325, 432], m8: [128, 330], m9: [325, 250], m10: [885, 452], m14: [1080, 358], m11: [880, 268], final: [600, 110] };
-const BOUGH = [[600, 850, [500, 815, 395, 800], ['m1']], [600, 850, [700, 815, 805, 800], ['m12']], [600, 745, [450, 735, 120, 655], ['m2', 'm3'], 'What you can see', 'end'], [600, 715, [780, 715, 1085, 610], ['m4', 'm5', 'm6'], 'Numbers', 'start'], [600, 570, [420, 560, 130, 420], ['m7', 'm13', 'm8', 'm9'], 'Machines and models', 'end'], [600, 535, [760, 520, 885, 452], ['m10'], 'The wider picture', 'start'], [600, 400, [780, 400, 1070, 300], ['m14', 'm11'], 'Your verdict', 'start']];
-function lessonTree() {
-  const r = Art.rng(14), nx = MODS.find(m => !isDone(m)), W = 1200, H = 930;
-  const on = (b, t) => { const [x, y, [cx, cy, X, Y]] = b; return [(1 - t) ** 2 * x + 2 * t * (1 - t) * cx + t * t * X, (1 - t) ** 2 * y + 2 * t * (1 - t) * cy + t * t * Y]; };
-  const taper = (b, w0, w1) => { const L = [], R = []; for (let i = 0; i <= 24; i++) { const t = i / 24, p = on(b, t), q = on(b, Math.min(1, t + .01)), o = on(b, Math.max(0, t - .01)), a = Math.atan2(q[1] - o[1], q[0] - o[0]) + Math.PI / 2, w = (w0 + (w1 - w0) * t) / 2; L.push([p[0] + Math.cos(a) * w, p[1] + Math.sin(a) * w]); R.unshift([p[0] - Math.cos(a) * w, p[1] - Math.sin(a) * w]); } return 'M' + L.concat(R).map(p => p.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z'; };
-  let wood = '', twig = '', bloom = '', petals = '';
-  // Canopy: soft clouds with a lattice of linked nodes on top, like qubits on a chip or units in a network.
-  const N = [];
-  const puff = (x, y, s) => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; bloom += `<circle cx="${(x + Math.cos(a) * s * .62).toFixed(0)}" cy="${(y + Math.sin(a) * s * .38).toFixed(0)}" r="${(s * .52).toFixed(0)}" class="b0"/>`; } };
-  const crown = [[600, 120, 170], [600, 260, 160], [230, 300, 190], [220, 480, 175], [225, 640, 150], [985, 310, 185], [975, 470, 150], [990, 635, 170]];
-  crown.forEach(p => puff(...p));
-  for (let y = 8; y < 780; y += 50) for (let x = 30 + (y / 50 % 2 | 0) * 29; x < 1190; x += 58) if (crown.some(p => Math.hypot((x - p[0]) / 1.5, y - p[1]) < p[2] * .72)) N.push([x + (r() - .5) * 20, y + (r() - .5) * 20]);
-  let links = ''; N.forEach((p, i) => N.slice(i + 1).forEach(q => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 66 && r() < .72) links += `M${p.map(Math.round).join(' ')}L${q.map(Math.round).join(' ')}`; }));
-  bloom += `<path class="link" d="${links}"/>` + N.map(p => `<circle cx="${p[0] | 0}" cy="${p[1] | 0}" r="${(4 + r() * 5).toFixed(1)}" class="b${r() < .16 ? 3 : 1 + (r() < .4)}"/>`).join('');
-  BOUGH.forEach((b, i) => { wood += `<path d="${taper(b, i < 2 ? 30 : 38, 8)}"/>`; b[3].forEach((id, k) => { const [x, y] = TREE[id]; let best = [1e9]; for (let t = .15; t <= 1; t += .05) { const p = on(b, t), d = Math.hypot(p[0] - x, p[1] - y); if (d < best[0]) best = [d, p]; } const p = best[1]; if (best[0] > 12) twig += `<path d="M${p[0].toFixed(0)} ${p[1].toFixed(0)}Q${((p[0] + x) / 2 + (600 - x) * .06).toFixed(0)} ${((p[1] + y) / 2).toFixed(0)} ${x} ${y}"/>`; }); });
-  [[0, 300], [1, 215], [2, 135]].forEach(([i, d]) => [-1, 1].forEach(m => { const x = 600 + m * (40 + i * 8), y = 888 + i * 17, e = x + m * d; petals += `<path class="root" d="M${x} ${y}H${e - m * 40}L${e - m * 24} ${y + 14}H${e}"/><circle cx="${e + m * 8}" cy="${y + 14}" r="8" class="root"/>`; })); // roots are chip wires that end in bonding pads
-  const fall = Array.from({ length: 9 }, (_, i) => `<i style="left:${(8 + r() * 84).toFixed(0)}%;top:${(12 + r() * 45).toFixed(0)}%;animation-delay:${(-r() * 12).toFixed(1)}s;animation-duration:${(9 + r() * 6).toFixed(1)}s"></i>`).join('');
-  const leaf = (id, n, name, blurb, done, note, i) => { const p = TREE[id]; return `<li style="--x:${(p[0] / W * 100).toFixed(2)}%;--y:${(p[1] / H * 100).toFixed(2)}%;--n:${i}" class="${id === 'final' ? 'crown' : ''}"><a href="#${id}" class="${done ? 'done' : ''} ${nx && nx.id === id ? 'next' : ''}"><b>${n ? n + '. ' : ''}${name}</b><span>${blurb}</span><small>${note}</small></a></li>`; };
-  let k = 0;
-  return `<div class="tree" id="tree"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><g class="bloom">${bloom}</g><g class="wood edge"><path d="M556 905C572 800 574 640 582 470C586 360 590 250 596 130L606 130C612 250 616 360 622 470C632 640 634 800 650 905C690 912 720 925 748 930L452 930C480 925 512 912 556 905Z"/>${wood}</g><g class="wood"><path d="M556 905C572 800 574 640 582 470C586 360 590 250 596 130L606 130C612 250 616 360 622 470C632 640 634 800 650 905C690 912 720 925 748 930L452 930C480 925 512 912 556 905Z"/>${wood}</g><g class="twig">${twig}</g><g>${petals}</g></svg><div class="fall" aria-hidden="true">${fall}</div>
-  ${BOUGH.filter(b => b[4]).map(b => { const p = on(b, b[4] === 'The wider picture' ? .28 : .3); return `<p class="limb" aria-hidden="true" style="left:${p[0] / 12}%;top:${(p[1] - 30) / H * 100}%">${b[4]}</p>`; }).join('')}
-  <ol>${LIMBS.map((l, j) => `<li class="branch"><h3>${l[0]}</h3><ol>${l[1].map(id => { const m = MODS.find(x => x.id === id); k++; return leaf(id, k, m.short, m.blurb, isDone(m), isDone(m) ? 'Complete' : nx === m ? 'Next lesson' : m.time + ' minutes', k); }).join('')}</ol></li>`).join('')}<li class="branch"><h3>Crown</h3><ol>${leaf('final', 0, 'Final case', 'One invented quantum AI paper with nine problems.', !!state.final, state.final ? `Best: ${state.final} of 9` : '15 minutes', 15)}</ol></li></ol></div>`;
+// ---------- The lesson network ----------
+// Lessons are the nodes of a neural network. Each part of the course is a layer, and the final case is the output.
+// NET gives every node its place as a fraction of the box: across and down for wide screens, and the same turned upright for phones.
+const LAYERS = [...LIMBS, ['Output', ['final']]];
+const NET = (() => {
+  const P = {}, X = [.065, .215, .375, .555, .71, .835, .945];
+  LAYERS.forEach(([, ids], l) => ids.forEach((id, i) => { const c = i - (ids.length - 1) / 2; P[id] = { l, wide: [X[l], .54 + c * (ids.length === 4 ? .22 : ids.length === 3 ? .27 : .32)], tall: [.5 + c * (ids.length === 4 ? .25 : .3), (l + (ids[0] === 'final' ? .52 : .42)) / LAYERS.length] }; }));
+  return P;
+})();
+function lessonNet() {
+  const nx = MODS.find(m => !isDone(m)); let k = 0;
+  const node = (id, n, name, blurb, done, note) => { const p = NET[id]; return `<li data-id="${id}" style="--x:${p.wide[0]};--y:${p.wide[1]};--u:${p.tall[0]};--v:${p.tall[1]};--l:${p.l}"><a href="#${id}" class="${done ? 'done' : ''} ${nx && nx.id === id ? 'next' : ''} ${id === 'final' ? 'out' : ''}"><i>${n}</i><b>${name}</b><span>${blurb}<small>${note}</small></span></a></li>`; };
+  return `<div class="net" id="net"><canvas id="fx" aria-hidden="true"></canvas><ol>${LAYERS.map(([name, ids], l) => `<li class="layer" style="--x:${NET[ids[0]].wide[0]};--l:${l}"><h3>${name}</h3><ol>${ids.map(id => { if (id === 'final') return node(id, '?', 'Final case', 'One invented quantum AI paper with nine problems.', !!state.final, state.final ? `Best: ${state.final} of 9` : '15 minutes'); const m = MODS.find(x => x.id === id); return node(id, ++k, m.short, m.blurb, isDone(m), isDone(m) ? 'Complete' : nx === m ? `Next lesson, ${m.time} minutes` : m.time + ' minutes'); }).join('')}</ol></li>`).join('')}</ol>${calm ? '' : '<button class="quiet" id="nstop" aria-pressed="false">Pause the network</button>'}</div>`;
+}
+// Links between neighbouring layers. Signals run through them like a forward pass, links between finished lessons stay green,
+// links into the next lesson flow yellow, and the way to a selected lesson lights up.
+// fresh: ids of lessons finished since the network was last seen. grown: false on the first visit, when the network builds itself.
+function netFx(net, fresh = [], grown = true) {
+  const cv = net.querySelector('#fx'), g = cv.getContext('2d'), stop = net.querySelector('#nstop'), ids = Object.keys(NET), kind = {}, COL = { done: '46,230,197', next: '255,225,0', '': '53,230,245' }, into = {}, out = {}, E = [];
+  net.querySelectorAll('[data-id]').forEach(l => { const a = l.firstChild; kind[l.dataset.id] = a.classList.contains('done') ? 'done' : a.classList.contains('next') ? 'next' : ''; });
+  ids.forEach(b => { into[b] = []; out[b] = []; }); ids.forEach(b => ids.forEach(a => { if (NET[a].l === NET[b].l - 1) { const e = { a, b, l: NET[b].l, on: 0 }; E.push(e); into[b].push(e); out[a].push(e); } }));
+  let W = 0, H = 0, wide = true, P = {}, dust = [], near = [], seen = false, held = false, raf = 0, last = 0, due = 0, fire = 1, wave = 2.5, hot = null, hotAt = 0, way = [], mouse = null, boot = grown || calm ? 9 : -1, packs = [], runs = [], sparks = []; const ring = {}; let flash = [];
+  const line = (a, b, k0, k1, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0] + (b[0] - a[0]) * k0, a[1] + (b[1] - a[1]) * k0); g.lineTo(a[0] + (b[0] - a[0]) * k1, a[1] + (b[1] - a[1]) * k1); g.stroke(); };
+  const disc = (p, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); };
+  const size = () => {
+    const D = Math.min(devicePixelRatio || 1, 1.5); W = net.clientWidth; H = net.clientHeight; if (!W) return; wide = matchMedia('(min-width:900px)').matches; cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0);
+    for (const id of ids) { const p = NET[id][wide ? 'wide' : 'tall']; P[id] = [p[0] * W, p[1] * H]; }
+    const r = Art.rng(23), gap = wide ? 62 : 56; dust = []; for (let y = 20; y < H; y += gap) for (let x = 14; x < W; x += gap) { const p = [x + (r() - .5) * gap * .8, y + (r() - .5) * gap * .8, 1 + r() * 1.6]; if (r() < .8) dust.push(p); } near = dust.map((p, i) => dust.map((q, j) => j).filter(j => j !== i && Math.hypot(dust[j][0] - p[0], dust[j][1] - p[1]) < gap * 1.15)); flash = dust.map(() => 0); runs = []; draw(performance.now());
+  };
+  const draw = t => {
+    g.clearRect(0, 0, W, H); g.lineCap = 'round';
+    g.fillStyle = 'rgba(53,230,245,.26)'; for (const p of dust) g.fillRect(p[0] - p[2] / 2, p[1] - p[2] / 2, p[2], p[2]); g.strokeStyle = 'rgba(53,230,245,.055)'; g.lineWidth = 1; g.beginPath(); near.forEach((n, i) => n.forEach(j => { if (j > i) { g.moveTo(dust[i][0], dust[i][1]); g.lineTo(dust[j][0], dust[j][1]); } })); g.stroke();
+    g.globalCompositeOperation = 'lighter';
+    for (const e of E) { const k = Math.max(0, Math.min(1, boot - e.l + 1)); if (!k) continue; const a = P[e.a], b = P[e.b], d = kind[e.a] === 'done', green = d && kind[e.b] === 'done', yel = kind[e.b] === 'next' && (d || !into[e.b].some(x => kind[x.a] === 'done'));
+      if (green) { line(a, b, 0, k, `rgba(${COL.done},.18)`, 9); line(a, b, 0, k, `rgba(${COL.done},.85)`, 2.6); } else line(a, b, 0, k, `rgba(${COL['']},${.32 + e.on * .55})`, 1.3 + e.on * 1.6);
+      if (yel) { g.setLineDash([10, 12]); g.lineDashOffset = calm ? 0 : -t / 26; line(a, b, 0, k, `rgba(${COL.next},.8)`, 2.2); g.setLineDash([]); } }
+    if (hot) { const c = COL[kind[hot]], k = calm || held ? 9 : (t - hotAt) / 1000 * 9; way.forEach((e, i) => { const q = Math.max(0, Math.min(1, k - i)); if (q) { line(P[e.a], P[e.b], 0, q, `rgba(${c},.22)`, 14); line(P[e.a], P[e.b], 0, q, `rgba(${c},1)`, 3.4); } }); for (const e of out[hot]) line(P[e.a], P[e.b], 0, 1, `rgba(${c},.45)`, 2); }
+    if (mouse) for (const p of dust) { const d = Math.hypot(p[0] - mouse[0], p[1] - mouse[1]); if (d < 105) { const k = 1 - d / 105; line(mouse, p, 0, 1, `rgba(${COL['']},${k * .6})`, 1); disc(p, 1.5 + 2.5 * k, `rgba(200,252,255,${k})`); } }
+    for (const f of runs) line(dust[f.a], dust[f.b], Math.max(0, f.k - .6), f.k, 'rgba(255,140,100,.9)', 2); flash.forEach((f, i) => { if (f > .03) { disc(dust[i], 3 + 7 * (1 - f), `rgba(255,140,100,${f * .4})`); disc(dust[i], 2.5, `rgba(255,214,190,${f})`); } });
+    for (const p of packs) { const a = P[p.e.a], b = P[p.e.b], c = COL[kind[p.e.b]], n = Math.hypot(b[0] - a[0], b[1] - a[1]), w = 34 / n; for (let i = 0; i < 3; i++) line(a, b, Math.max(0, p.k - w * (i + 1) / 3), Math.max(0, p.k - w * i / 3), `rgba(${c},${.85 - i * .28})`, 4 - i); disc([a[0] + (b[0] - a[0]) * p.k, a[1] + (b[1] - a[1]) * p.k], 2.8, '#fff'); }
+    const R = wide ? 28 : 25; for (const id in ring) { const k = ring[id]; g.strokeStyle = `rgba(${COL[kind[id]]},${k * .85})`; g.lineWidth = 2.5; g.beginPath(); g.arc(P[id][0], P[id][1], R + (1 - k) * 20, 0, 7); g.stroke(); }
+    if (boot > 5.5) { const a = calm ? 0 : t / 1700, f = P.final, n = ids.find(i => kind[i] === 'next'); g.lineWidth = 2.5; g.strokeStyle = `rgba(${COL[kind.final]},.8)`; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(f[0], f[1], (wide ? 34 : 29) + 8, a + i * 2.09, a + i * 2.09 + 1.1); g.stroke(); } if (n) { g.strokeStyle = `rgba(${COL.next},.9)`; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(P[n][0], P[n][1], R + 7, -a + i * 1.571, -a + i * 1.571 + .6); g.stroke(); } } }
+    for (const s of sparks) line([s.x, s.y], [s.x - s.vx * .05, s.y - s.vy * .05], 0, 1, `rgba(${s.c},${1 - s.t / s.life})`, 2.4);
+    g.globalCompositeOperation = 'source-over';
+  };
+  const burst = id => { const [x, y] = P[id]; for (let i = 0; i < 38; i++) { const a = Math.random() * 6.28, v = 80 + Math.random() * 210; sparks.push({ x: x + Math.cos(a) * 26, y: y + Math.sin(a) * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, life: .7 + Math.random() * .7, c: Math.random() < .3 ? COL.next : COL.done }); } ring[id] = 1; into[id].concat(out[id]).forEach(e => { e.on = 1; }); };
+  const any = a => a[Math.random() * a.length | 0];
+  const step = t => { raf = 0; if (!cv.isConnected || !seen || held) return; raf = requestAnimationFrame(step); if (t - last < 30) return; // about 30 pictures a second is enough
+    const dt = Math.min(.08, (t - last) / 1000); last = t; if (boot < 9) { boot += dt * 5; if (boot > 7) boot = 9; } else { due -= dt; fire -= dt; wave -= dt; }
+    if (due < 0) { due = .34; packs.push({ e: any(out[any(LAYERS[0][1])]), k: 0, v: 300 + Math.random() * 120 }); if (hot && way.length) packs.push({ e: way[0], k: 0, v: 700, way: way.slice(1) }); }
+    if (wave < 0) { wave = 6.5; LAYERS[0][1].forEach(a => { ring[a] = 1; out[a].forEach(e => packs.push({ e, k: 0, v: 340, wave: true })); }); } // a full forward pass
+    const add = []; packs = packs.filter(p => { const a = P[p.e.a], b = P[p.e.b]; p.k += p.v * dt / Math.hypot(b[0] - a[0], b[1] - a[1]); p.e.on = Math.max(p.e.on, .45); if (p.k < 1) return true; const first = !(ring[p.e.b] > .8); ring[p.e.b] = 1; if (p.way) { if (p.way.length) add.push({ ...p, e: p.way[0], way: p.way.slice(1), k: 0 }); } else if (out[p.e.b].length) { if (p.wave) { if (first) out[p.e.b].forEach(e => add.push({ e, k: 0, v: 340, wave: true })); } else add.push({ e: any(out[p.e.b]), k: 0, v: p.v }); } return false; }); packs = packs.concat(add).slice(-70);
+    if (fire < 0 && dust.length) { fire = .55; const a = Math.random() * dust.length | 0; if (near[a].length) { flash[a] = 1; runs.push({ a, b: any(near[a]), k: 0, n: 0 }); } }
+    const more = []; runs = runs.filter(f => { f.k += dt / .14; if (f.k < 1) return true; flash[f.b] = 1; if (f.n < 8) { const n = near[f.b].filter(x => x !== f.a); if (n.length) more.push({ a: f.b, b: any(n), k: 0, n: f.n + 1 }); } return false; }); runs = runs.concat(more);
+    for (let i = 0; i < flash.length; i++) flash[i] *= .015 ** dt; for (const e of E) e.on *= .02 ** dt; for (const id in ring) if ((ring[id] -= dt * 1.6) <= 0) delete ring[id];
+    sparks = sparks.filter(s => { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 160 * dt; return s.t < s.life; }); draw(t);
+  };
+  const run = () => { if (!calm && !raf && seen && !held) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  // the way to a lesson: from the first layer, always through the node nearest in height
+  const wayTo = id => { const w = []; while (into[id].length) { const e = into[id].reduce((x, y) => Math.abs(NET[y.a].wide[1] - NET[id].wide[1]) < Math.abs(NET[x.a].wide[1] - NET[id].wide[1]) ? y : x); w.unshift(e); id = e.a; } return w; };
+  const pick = id => { if (hot === id) return; hot = id; hotAt = performance.now(); way = id ? wayTo(id) : []; if (id) due = 0; net.querySelectorAll('.layer').forEach((l, i) => l.classList.toggle('lit', !!id && NET[id].l === i)); if ((calm || held) && W) draw(performance.now()); };
+  const of = e => pick(e.target.closest('[data-id]')?.dataset.id || null); net.addEventListener('pointerover', of); net.addEventListener('focusin', of); net.addEventListener('focusout', () => pick(null));
+  net.addEventListener('pointermove', e => { const b = net.getBoundingClientRect(); mouse = e.pointerType === 'touch' ? null : [e.clientX - b.left, e.clientY - b.top]; }); net.addEventListener('pointerleave', () => { mouse = null; pick(null); });
+  if (stop) stop.onclick = () => { held = !held; boot = 9; stop.setAttribute('aria-pressed', held); stop.textContent = held ? 'Start the network' : 'Pause the network'; run(); };
+  new ResizeObserver(size).observe(net);
+  new IntersectionObserver(e => { const now = e.at(-1).isIntersecting; if (now && !seen) { if (!grown && !calm) { grown = true; netFx.grown = true; net.classList.remove('pre'); net.classList.add('play'); } if (fresh.length && !calm) { const list = fresh; fresh = []; setTimeout(() => { if (cv.isConnected && W) list.forEach(burst); }, 700); } } seen = now; run(); }, { threshold: .15 }).observe(net);
+  if (!grown && !calm) net.classList.add('pre'); // the network builds itself once, when it is first seen
 }
 
 // ---------- Quiz order: in every lesson the correct answer is once first, once second and once third ----------
