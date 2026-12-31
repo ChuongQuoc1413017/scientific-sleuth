@@ -11,7 +11,7 @@ An illustrated, interactive course on checking research in **quantum computing a
 - 14 lessons on an illustrated tree, and one final case with nine problems to find
 - 14 silent films of about one minute with captions, each with a text version. The second half works through a full example
 - 24 hands-on labs that run in the browser
-- A worked investigation in every lesson, with a figure that draws the calculation step by step, and detailed notes to go deeper
+- A worked investigation in every lesson, with a figure that draws each step in time with the list, and controls to play, pause or step through it, and detailed notes to go deeper
 - A page of ten key words for newcomers, a clear goal for each lesson and one line to remember
 - A complete example report on an invented paper, and a glossary
 - 14 real cases with sources, among them retracted Majorana papers, an AI journal that lost 1,561 papers, a flaw in a celebrated quantum algorithm and a perfect exam score that could not be true
